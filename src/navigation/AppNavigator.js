@@ -10,6 +10,9 @@ import ExamManagementScreen from '../screens/Admin/ExamManagementScreen';
 import LessonManagementScreen from '../screens/Admin/LessonManagementScreen';
 import StatisticScreen from '../screens/Admin/StatisticScreen';
 import NotificationScreen from '../screens/Admin/NotificationScreen';
+import AdvancedNotificationScreen from '../screens/Admin/AdvancedNotificationScreen';
+import PurchaseManagementScreen from '../screens/Admin/PurchaseManagementScreen';
+import CreatePurchaseRequestScreen from '../screens/Admin/CreatePurchaseRequestScreen';
 import RoleManagementScreen from '../screens/Admin/RoleManagementScreen';
 import ConfigScreen from '../screens/Admin/ConfigScreen';
 import { useAuth } from '../context/AuthContext';
@@ -131,9 +134,39 @@ export default function AppNavigator() {
           name="Notifications" 
           component={NotificationScreen} 
           options={{ 
-            title: 'Thông báo & Tin tức',
+            title: 'Gửi thông báo',
             drawerIcon: ({ color, size }) => (
               <Ionicons name="notifications" size={size} color={color} />
+            ),
+          }} 
+        />
+        <Drawer.Screen 
+          name="AdvancedNotifications" 
+          component={AdvancedNotificationScreen} 
+          options={{ 
+            title: 'Quản lý thông báo',
+            drawerIcon: ({ color, size }) => (
+              <Ionicons name="notifications-circle" size={size} color={color} />
+            ),
+          }} 
+        />
+        <Drawer.Screen 
+          name="PurchaseManagement" 
+          component={PurchaseManagementScreen} 
+          options={{ 
+            title: 'Quản lý mua sắm',
+            drawerIcon: ({ color, size }) => (
+              <Ionicons name="cart" size={size} color={color} />
+            ),
+          }} 
+        />
+        <Drawer.Screen 
+          name="CreatePurchaseRequest" 
+          component={CreatePurchaseRequestScreen} 
+          options={{ 
+            title: 'Tạo yêu cầu mua',
+            drawerIcon: ({ color, size }) => (
+              <Ionicons name="add-circle" size={size} color={color} />
             ),
           }} 
         />

@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { View, ScrollView, Linking } from 'react-native';
 import { Text, Button, Card, ActivityIndicator, Snackbar } from 'react-native-paper';
 import { useRoute } from '@react-navigation/native';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, collection, getDocs, addDoc, query, where, serverTimestamp } from 'firebase/firestore';
 import { firestore } from '../../../firebaseConfig';
+import { useAuth } from '../../context/AuthContext';
 
 export default function LessonDetailScreen() {
   const route = useRoute();
@@ -12,9 +13,11 @@ export default function LessonDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [completed, setCompleted] = useState(false);
   const [snackbar, setSnackbar] = useState({ visible: false, message: '', error: false });
+  const { user } = useAuth();
 
   useEffect(() => {
     loadLesson();
+    checkCompleted();
   }, []);
 
   const loadLesson = async () => {
@@ -24,7 +27,6 @@ export default function LessonDetailScreen() {
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
         setLesson({ id: docSnap.id, ...docSnap.data() });
-        setCompleted(!!docSnap.data().completed); // Tạm thời, thực tế sẽ lưu theo user
       }
     } catch (error) {
       setSnackbar({ visible: true, message: 'Không thể tải bài học: ' + error.message, error: true });
@@ -33,10 +35,26 @@ export default function LessonDetailScreen() {
     }
   };
 
+  const checkCompleted = async () => {
+    if (!user || !lessonId) return;
+    try {
+      const q = query(collection(firestore, 'user_lessons'), where('userId', '==', user.uid), where('lessonId', '==', lessonId));
+      const querySnapshot = await getDocs(q);
+      setCompleted(!querySnapshot.empty);
+    } catch (error) {
+      // ignore
+    }
+  };
+
   const handleMarkComplete = async () => {
     try {
-      // Thực tế sẽ lưu trạng thái hoàn thành vào user_lesson hoặc profile user
-      await updateDoc(doc(firestore, 'lessons', lessonId), { completed: true });
+      if (!user) return;
+      await addDoc(collection(firestore, 'user_lessons'), {
+        userId: user.uid,
+        lessonId,
+        completed: true,
+        completedAt: serverTimestamp(),
+      });
       setCompleted(true);
       setSnackbar({ visible: true, message: 'Đã đánh dấu hoàn thành!', error: false });
     } catch (error) {

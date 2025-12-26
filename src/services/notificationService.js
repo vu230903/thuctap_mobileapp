@@ -1,40 +1,145 @@
-import { firestore } from '../../firebaseConfig';
-import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where, orderBy } from 'firebase/firestore';
+import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, updateDoc, doc } from 'firebase/firestore';
 
-const NOTIFICATIONS_COLLECTION = 'notifications';
+const db = getFirestore();
 
-export const fetchNotifications = async () => {
-  const q = query(collection(firestore, NOTIFICATIONS_COLLECTION), orderBy('createdAt', 'desc'));
-  const querySnapshot = await getDocs(q);
-  return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+// Thêm thông báo mới
+export const addNotification = async (notificationData) => {
+  try {
+    const docRef = await addDoc(collection(db, 'notifications'), {
+      ...notificationData,
+      createdAt: new Date(),
+      isRead: false,
+    });
+    return docRef.id;
+  } catch (error) {
+    console.error('Error adding notification:', error);
+    throw error;
+  }
 };
 
-export const addNotification = async (notification) => {
-  const docRef = await addDoc(collection(firestore, NOTIFICATIONS_COLLECTION), {
-    ...notification,
-    createdAt: new Date(),
+// Lấy danh sách thông báo theo user
+export const getNotificationsByUser = async (userId) => {
+  try {
+    const q = query(
+      collection(db, 'notifications'),
+      where('userId', '==', userId),
+      orderBy('createdAt', 'desc')
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
+  } catch (error) {
+    console.error('Error getting notifications:', error);
+    throw error;
+  }
+};
+
+// Lấy tất cả thông báo (cho admin)
+export const getAllNotifications = async () => {
+  try {
+    const q = query(
+      collection(db, 'notifications'),
+      orderBy('createdAt', 'desc')
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
+  } catch (error) {
+    console.error('Error getting all notifications:', error);
+    throw error;
+  }
+};
+
+// Đánh dấu thông báo đã đọc
+export const markNotificationAsRead = async (notificationId) => {
+  try {
+    await updateDoc(doc(db, 'notifications', notificationId), {
+      isRead: true,
+      readAt: new Date()
+    });
+  } catch (error) {
+    console.error('Error marking notification as read:', error);
+    throw error;
+  }
+};
+
+// Tạo thông báo thiết bị hư
+export const createDeviceBrokenNotification = async (deviceData, location) => {
+  return await addNotification({
+    type: 'device_broken',
+    title: 'Thiết bị bị hư hỏng',
+    content: `Thiết bị ${deviceData.name} (Mã: ${deviceData.code}) tại ${location} bị hư hỏng và cần sửa chữa.`,
+    deviceId: deviceData.id,
+    location: location,
+    priority: 'high',
+    category: 'equipment'
   });
-  return docRef.id;
 };
 
-export const updateNotification = async (id, notification) => {
-  const notificationRef = doc(firestore, NOTIFICATIONS_COLLECTION, id);
-  await updateDoc(notificationRef, notification);
+// Tạo thông báo thiết bị mất
+export const createDeviceLostNotification = async (deviceData, location) => {
+  return await addNotification({
+    type: 'device_lost',
+    title: 'Thiết bị bị mất',
+    content: `Thiết bị ${deviceData.name} (Mã: ${deviceData.code}) tại ${location} bị mất và cần tìm kiếm.`,
+    deviceId: deviceData.id,
+    location: location,
+    priority: 'high',
+    category: 'equipment'
+  });
 };
 
-export const deleteNotification = async (id) => {
-  const notificationRef = doc(firestore, NOTIFICATIONS_COLLECTION, id);
-  await deleteDoc(notificationRef);
+// Tạo thông báo thiết bị trễ
+export const createDeviceLateNotification = async (deviceData, location, expectedTime) => {
+  return await addNotification({
+    type: 'device_late',
+    title: 'Thiết bị đến trễ',
+    content: `Thiết bị ${deviceData.name} (Mã: ${deviceData.code}) tại ${location} đến trễ so với dự kiến (${expectedTime}).`,
+    deviceId: deviceData.id,
+    location: location,
+    priority: 'medium',
+    category: 'equipment'
+  });
 };
 
-export const fetchNotificationsByType = async (type) => {
-  const q = query(collection(firestore, NOTIFICATIONS_COLLECTION), where("type", "==", type), orderBy('createdAt', 'desc'));
-  const querySnapshot = await getDocs(q);
-  return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+// Tạo thông báo hết hàng
+export const createOutOfStockNotification = async (itemData, currentStock) => {
+  return await addNotification({
+    type: 'out_of_stock',
+    title: 'Thiết bị hết hàng trong kho',
+    content: `Thiết bị ${itemData.name} (Mã: ${itemData.code}) đã hết hàng trong kho. Số lượng hiện tại: ${currentStock}.`,
+    itemId: itemData.id,
+    priority: 'high',
+    category: 'inventory'
+  });
 };
 
-export const fetchNotificationsByTeacherEmail = async (teacherEmail) => {
-  const q = query(collection(firestore, NOTIFICATIONS_COLLECTION), where('teacherEmail', '==', teacherEmail), orderBy('createdAt', 'desc'));
-  const querySnapshot = await getDocs(q);
-  return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-}; 
+// Tạo thông báo phản hồi từ cơ sở
+export const createFacilityFeedbackNotification = async (facilityData, feedback) => {
+  return await addNotification({
+    type: 'facility_feedback',
+    title: 'Phản hồi từ cơ sở',
+    content: `Cơ sở ${facilityData.name} đã gửi phản hồi: ${feedback}`,
+    facilityId: facilityData.id,
+    feedback: feedback,
+    priority: 'medium',
+    category: 'feedback'
+  });
+};
+
+// Tạo thông báo phản hồi từ nhà cung cấp
+export const createSupplierFeedbackNotification = async (supplierData, feedback) => {
+  return await addNotification({
+    type: 'supplier_feedback',
+    title: 'Phản hồi từ nhà cung cấp',
+    content: `Nhà cung cấp ${supplierData.name} đã gửi phản hồi: ${feedback}`,
+    supplierId: supplierData.id,
+    feedback: feedback,
+    priority: 'medium',
+    category: 'feedback'
+  });
+};
