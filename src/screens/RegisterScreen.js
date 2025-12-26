@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, Button, StyleSheet, Alert, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { createUserWithEmailAndPassword, getAuth } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
+import { setDoc, doc } from 'firebase/firestore';
 import { firestore } from '../../firebaseConfig';
 
 export default function RegisterScreen({ onRegisterSuccess }) {
@@ -21,12 +21,13 @@ export default function RegisterScreen({ onRegisterSuccess }) {
       const auth = getAuth();
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
-      // Lưu thông tin user vào Firestore
+      // Lưu thông tin user vào Firestore với id = user.uid
       await setDoc(doc(firestore, 'users', user.uid), {
         name,
         email,
         role,
         status: 'active',
+        avatarUrl: '',
       });
       Alert.alert('Thành công', 'Đăng ký thành công! Bạn có thể đăng nhập.');
       if (onRegisterSuccess) onRegisterSuccess();
